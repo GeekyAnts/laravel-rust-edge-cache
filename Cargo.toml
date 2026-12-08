@@ -1,0 +1,41 @@
+[package]
+name = "laravel-rust-edge-cache"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99"
+description = "CDN edge caching for Laravel Rust: cacheable public pages, cache tags, and purging for Cloudflare, Laravel Cloud, Fastly, bunny.net, CloudFront, and Varnish."
+license = "MIT"
+repository = "https://github.com/GeekyAnts/laravel-rust-edge-cache"
+documentation = "https://docs.rs/laravel-rust-edge-cache"
+readme = "README.md"
+keywords = ["laravel", "cdn", "cache", "cloudflare", "inertia"]
+categories = ["web-programming::http-server", "caching"]
+exclude = [".github/", "AGENTS.md", "CLAUDE.md", "rust-toolchain.toml"]
+
+# Applications import it as `edge_cache`.
+[lib]
+name = "edge_cache"
+
+[features]
+default = []
+# Purge a model's pages when it's created, updated, or deleted. Uses the application's database driver.
+models = ["laravel-rust/database"]
+# CloudFront invalidations are signed with AWS credentials, so its SDK is only compiled when asked for.
+cloudfront = ["dep:aws-config", "dep:aws-sdk-cloudfront"]
+
+[dependencies]
+async-trait = "0.1"
+axum = { version = "0.8", default-features = false, features = ["original-uri"] }
+aws-config = { version = "1", optional = true, features = ["behavior-version-latest"] }
+aws-sdk-cloudfront = { version = "1", optional = true }
+http = "1"
+laravel-rust = { version = "0.2", default-features = false }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tracing = "0.1"
+
+[dev-dependencies]
+laravel-rust = { version = "0.2", default-features = false, features = ["database-sqlite"] }
+
+[package.metadata.docs.rs]
+features = ["models", "cloudfront", "laravel-rust/database-sqlite"]

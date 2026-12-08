@@ -1,0 +1,22 @@
+# Changelog
+
+All notable changes to this package are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+## [0.1.0]
+
+First release, for Laravel Rust 0.2.
+
+- `EdgeCache` middleware and the `route.edge_cache(..)` group helper, which serve public pages without a session and with `Cache-Control: public, max-age=0, s-maxage=..`.
+- `edge_cache::tag` and `edge_cache::tags` to tag the page a request renders, written in the header each CDN reads.
+- `CacheTags` and, with the `models` feature, `purge_on_change::<Model>()` to purge a model's pages when it changes.
+- Queued `purge`, immediate `purge_now`, and `purge_everything`, plus the `edge-cache:purge` command.
+- Drivers for Cloudflare, Laravel Cloud, Fastly, bunny.net, Varnish, CloudFront (with the `cloudfront` feature), `log`, and `null`, and the `Purger` trait for any other CDN.
+- A global guard that stops any public response that sets a cookie from being cached.
+- The `?_inertia=1` visit marker and the `js/inertia.ts` client helper, which keep Inertia visits working behind CDNs that ignore `Vary: X-Inertia`.
+- `edge_cache::testing::fake` for asserting purges in tests.
+- An agent skill for applications in `skills/laravel-rust-edge-cache`.
+
+[Unreleased]: https://github.com/GeekyAnts/laravel-rust-edge-cache/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/GeekyAnts/laravel-rust-edge-cache/releases/tag/v0.1.0

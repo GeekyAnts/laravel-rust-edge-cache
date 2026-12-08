@@ -1,0 +1,34 @@
+use laravel::config::{Config, Env};
+use laravel::container::{Container, Registrar};
+use laravel::foundation::ServiceProvider;
+
+use crate::drivers;
+use crate::middleware::{guard_shared_responses, strip_visit_marker};
+use crate::purge::Purger;
+
+/// Registers the configured CDN driver, the global safety middleware, the purge job, and the
+/// `edge-cache:purge` command.
+pub struct EdgeCacheServiceProvider;
+
+impl ServiceProvider for EdgeCacheServiceProvider {
+    fn config(&self, config: &mut Config, env: &Env) {
+        config.discover(env!("CARGO_CRATE_NAME"), env);
+    }
+
+    fn register(&self, app: &mut Registrar) {
+        app.singleton_as(async |app| drivers::from_config(app.config()).await);
+
+        app.middleware()
+            .append(strip_visit_marker)
+            .append(guard_shared_responses);
+
+        app.discover(env!("CARGO_CRATE_NAME"));
+    }
+
+    async fn boot(&self, app: &Container) -> laravel::Result<()> {
+        // A misconfigured CDN should stop a deploy, not surface on the first purge...
+        app.resolve::<dyn Purger>().await?;
+
+        Ok(())
+    }
+}
