@@ -9,14 +9,15 @@ A Laravel for Rust package that lets a CDN cache public pages, tags them, and pu
 - `src/middleware.rs`: `EdgeCache` (route middleware that writes `Cache-Control` and the tag header), `guard_shared_responses` (global: never share a response that sets a cookie), and `strip_visit_marker` (global: removes `?_inertia=1` before routing, including axum's `OriginalUri`).
 - `src/routes.rs`: `EdgeCacheRoutes::edge_cache`, the route group without session, cookies, or CSRF.
 - `src/tags.rs`: request tags kept in hidden context, `CacheTags`, and `purge_on_change` (behind the `models` feature).
+- `src/release.rs`: the release purge, a server-only tick (`edge-cache:release`) that purges everything when a new release starts serving and again after the settle window, recording each step in the shared cache.
 - `src/purge.rs`: the `Purger` trait, `TagHeader`, the `PurgeEdgeCache` job (`edge-cache.purge`), and tag normalization and prefixing.
 - `src/drivers/`: one file per CDN, plus `from_config`, which maps `EDGE_CACHE_DRIVER` to a driver.
 - `src/config.rs`: configuration sections read from the environment.
-- `src/console.rs`: the `edge-cache:purge` command.
+- `src/console.rs`: the `edge-cache:purge` and `edge-cache:status` commands.
 - `src/testing.rs`: `testing::fake` and `FakePurger`.
 - `js/inertia.ts`: the Inertia client helper that applications copy in. Its `VISIT_MARKER` must match `src/middleware.rs`.
 - `skills/laravel-rust-edge-cache/`: the agent skill applications copy into `.agents/skills/`.
-- `tests/`: integration tests against a small application in `tests/common/mod.rs`. `tests/models.rs` needs the `models` feature and uses SQLite with `tests/migrations/`.
+- `tests/`: integration tests against a small application in `tests/common/mod.rs`. `tests/models.rs` needs the `models` feature and uses SQLite with `tests/migrations/`. `tests/release.rs` runs the release tick with `app.tick(..)` and `app.travel(..)`; `tests/fixtures/` holds a Vite build manifest.
 
 ## Commands
 

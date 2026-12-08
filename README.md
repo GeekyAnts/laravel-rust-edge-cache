@@ -20,8 +20,9 @@ Built and maintained by [GeekyAnts](https://geekyants.com). Requires Laravel Rus
 1. **Public pages run without a session.** Routes in an `edge_cache` group skip the session, cookies, and CSRF middleware, and answer with `Cache-Control: public, max-age=0, s-maxage=…`. No response a CDN keeps can carry one visitor's data to another. Browsers always revalidate (`max-age=0`), because you can purge a CDN but not a browser.
 2. **Handlers tag what they render.** `edge_cache::tag("posts")` on the list, `edge_cache::tag(post.cache_tag())` on a post's page. The middleware writes the tags in the header your CDN reads.
 3. **Writes purge tags.** `purge_on_change::<Post>()` purges `posts` when a post is created, and `posts` plus `post-42` when post 42 is updated or deleted. Purges run on your queue with retries, so a slow CDN API never slows a request.
-4. **Per-visitor bits load after the page.** The login button, a cart count, anything personal: fetch it from a normal (session) route once the cached page is in the browser.
-5. **Safety nets.** A global middleware downgrades any `public` response that sets a cookie to `private, no-store`. Booting fails if the chosen CDN driver is missing its credentials.
+4. **New releases purge everything.** When the web server of a new release starts serving, it purges the CDN once, and again after a short settle window, so no cached page points at assets the deploy replaced. Nothing to wire into your deploy script.
+5. **Per-visitor bits load after the page.** The login button, a cart count, anything personal: fetch it from a normal (session) route once the cached page is in the browser.
+6. **Safety nets.** A global middleware downgrades any `public` response that sets a cookie to `private, no-store`. Booting fails if the chosen CDN driver is missing its credentials.
 
 ## Installing
 
@@ -144,6 +145,9 @@ EDGE_CACHE_TTL=86400                # s-maxage, in seconds
 EDGE_CACHE_STALE_WHILE_REVALIDATE=60
 EDGE_CACHE_TAG_PREFIX=              # e.g. "staging:" when environments share a zone
 EDGE_CACHE_TAG_HEADER=              # replaces the driver's tag header
+EDGE_CACHE_PURGE_ON_RELEASE=true    # purge everything when a new release starts serving
+EDGE_CACHE_RELEASE=                 # names the release, e.g. a commit SHA; defaults to a hash of the Vite build manifest
+EDGE_CACHE_RELEASE_SETTLE=120       # seconds until the second release purge; 0 skips it
 ```
 
 ### Cloudflare
@@ -261,15 +265,93 @@ Application::configure().with_services(|app| {
 })
 ```
 
-## Deploys
+## When purges happen
 
-A deploy changes the asset files that cached pages point to, so purge everything once it's live:
+| Trigger | What's purged | When |
+| --- | --- | --- |
+| A model registered with `purge_on_change` is created | Its list tag, like `posts` | Once the transaction commits, a queued job calls the CDN |
+| ... updated or deleted | Its list tag and its own tag, like `posts` and `post-42` | Same |
+| `edge_cache::purge([...])` | The tags you pass | Queued, like model writes. `purge_now` purges before returning |
+| A new release starts serving | Everything | Right away, and again after `EDGE_CACHE_RELEASE_SETTLE` |
+| `laravel edge-cache:purge --all` or `laravel edge-cache:purge posts post-42` | Everything, or those tags | Right away; exits non-zero if the CDN refuses |
+| Nothing at all | The page expires | After `EDGE_CACHE_TTL` (one day by default) |
+
+## Going to production
+
+### Checklist
+
+1. **Set the driver and its credentials** (`EDGE_CACHE_DRIVER` and the keys in its section below). The app refuses to boot when they're missing, so a bad deploy fails instead of serving stale pages.
+2. **Run a queue worker.** Content purges are queued jobs; without a worker they wait in the queue and pages stay stale until they expire. On Laravel Cloud, use managed queues (`QUEUE_CONNECTION=cloud` with Laravel Rust's `sqs` feature); elsewhere, run `./your-app queue:work` next to the server and restart it on every deploy.
+3. **Share the cache store across instances** (`CACHE_STORE=database` or `redis`). Release purges record what they've done in the cache, so ten instances of a release purge once. With the `memory` store, every instance purges on startup: harmless, just more purges.
+4. **Make the CDN cache HTML** for your public paths (see your driver's section).
+5. **Install the Inertia client helper** if you use Inertia.
+
+### Purging on release
+
+A deploy replaces the asset files cached pages point to (`/build/assets/app-<hash>.js`) and changes Inertia's asset version. Pages cached before the deploy would load missing scripts, or force a full reload on every click until they expire. So the package purges for you:
+
+- **What's a release.** `EDGE_CACHE_RELEASE` if you set it, otherwise a hash of the Vite build manifest. The default purges exactly when the assets change, and a Rust-only deploy keeps its warm cache. Set `EDGE_CACHE_RELEASE` to your commit SHA or image tag to purge on every deploy. In local development there's no build manifest, so nothing is purged.
+- **Who purges.** The web server (`serve`) of the new release, on a 30-second tick that runs as soon as it starts. `migrate`, other one-off commands, and queue workers never purge, because deploy commands run before the new release is live, when a purge would let the old instances fill the cache again.
+- **Twice.** Once at startup, and again after `EDGE_CACHE_RELEASE_SETTLE` (two minutes by default), to sweep up pages that old instances cached while a rolling deploy drained them. Set it to at least your rollout's length.
+- **Once per release.** Each purge is recorded in the shared cache after it succeeds. Other instances and restarts of the same release skip it, and a failed purge is retried on the next tick.
+
+`laravel edge-cache:status` (or `./your-app edge-cache:status` on a server) shows the driver, the running release, and whether both purges have run. The server's log says `Purging the edge cache for a new release` when they do.
+
+To purge from your pipeline instead, set `EDGE_CACHE_PURGE_ON_RELEASE=false` and run `./your-app edge-cache:purge --all` **after** the new release is live and the old one has stopped serving.
+
+### Deploying to Laravel Cloud
 
 ```shell
-laravel edge-cache:purge --all
+# Build commands
+cargo build --release
+npm ci && npm run build
+
+# Deploy commands (run before the new version is live: don't purge here)
+your-app migrate --force
 ```
 
-`laravel edge-cache:purge posts post-42` purges specific tags. Both run right away and exit non-zero when the CDN refuses.
+```ini
+EDGE_CACHE_DRIVER=laravel-cloud
+LARAVEL_CLOUD_ENVIRONMENT=...
+LARAVEL_CLOUD_API_TOKEN=...
+CACHE_STORE=database                # or your Valkey cache
+QUEUE_CONNECTION=cloud              # managed queues, with laravel-rust's `sqs` feature
+```
+
+The release purge runs when Cloud starts your new instances. Reports say Cloud also purges its edge cache on every deploy; if yours does, the release purge only empties an empty cache, and you may set `EDGE_CACHE_PURGE_ON_RELEASE=false`.
+
+### Deploying to your own servers
+
+Run the web server and a worker under your process manager, from the app's directory, and deploy in this order:
+
+```shell
+cargo build --release && npm ci && npm run build
+./your-app migrate --force
+# restart both processes, e.g. with systemd:
+sudo systemctl restart your-app your-app-worker
+```
+
+The new web server purges as it starts. Behind a load balancer with several servers, the shared cache store makes the first one purge and the rest skip.
+
+### Deploying with Docker or Kubernetes
+
+Build one image and run it twice: a web deployment (`./your-app`) and a worker deployment (`./your-app queue:work`). Run migrations as a Job or init container. Pass the image tag as the release, so every rollout purges:
+
+```yaml
+env:
+  - name: EDGE_CACHE_RELEASE
+    value: "1.4.2"            # your image tag or commit SHA
+  - name: EDGE_CACHE_RELEASE_SETTLE
+    value: "300"              # at least as long as a rolling update takes
+```
+
+### Checking it works
+
+```shell
+curl -sI https://your-site.com/ | grep -iE 'cache-control|cache-tag|surrogate-key|cdn-tag|set-cookie|cf-cache-status|x-cache|cdn-cache'
+```
+
+A cacheable page has `cache-control: public, max-age=0, s-maxage=...`, your tag header (CDNs often strip it before it reaches you), no `set-cookie`, and on the second request a hit from the CDN: `cf-cache-status: HIT` on Cloudflare and Laravel Cloud, `x-cache: HIT` on Fastly, `x-cache: Hit from cloudfront` on CloudFront, or `cdn-cache: HIT` on bunny.net. Edit a record and the next request is a miss.
 
 ## Testing
 
@@ -304,7 +386,7 @@ Then list it in your `AGENTS.md`:
 
 ## What's tested
 
-The package's tests cover the response headers, the cookie guard, the Inertia marker, the purge job and command, boot checks, and the exact API requests for Cloudflare, Laravel Cloud, Fastly, bunny.net, and Varnish (against a faked HTTP client, not the live services). The CloudFront driver uses the AWS SDK's own client and is compile-checked only.
+The package's tests cover the response headers, the cookie guard, the Inertia marker, model purges, release purges (startup, settle, retries, and once per release), the purge job and commands, boot checks, and the exact API requests for Cloudflare, Laravel Cloud, Fastly, bunny.net, and Varnish (against a faked HTTP client, not the live services). The CloudFront driver uses the AWS SDK's own client and is compile-checked only.
 
 ## Contributing
 

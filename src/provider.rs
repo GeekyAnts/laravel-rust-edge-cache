@@ -2,12 +2,15 @@ use laravel::config::{Config, Env};
 use laravel::container::{Container, Registrar};
 use laravel::foundation::ServiceProvider;
 
+use laravel::prelude::*;
+
 use crate::drivers;
 use crate::middleware::{guard_shared_responses, strip_visit_marker};
 use crate::purge::Purger;
+use crate::release::{RELEASE_TICK, ReleaseState, purge_new_release};
 
-/// Registers the configured CDN driver, the global safety middleware, the purge job, and the
-/// `edge-cache:purge` command.
+/// Registers the configured CDN driver, the global safety middleware, the release purge, the
+/// purge job, and the `edge-cache:*` commands.
 pub struct EdgeCacheServiceProvider;
 
 impl ServiceProvider for EdgeCacheServiceProvider {
@@ -21,6 +24,15 @@ impl ServiceProvider for EdgeCacheServiceProvider {
         app.middleware()
             .append(strip_visit_marker)
             .append(guard_shared_responses);
+
+        app.singleton(async |_| Ok(ReleaseState::default()));
+
+        // Only the web server starts a release; `migrate` and other deploy commands run before it's live...
+        app.ticks()
+            .every(30.seconds(), purge_new_release)
+            .name(RELEASE_TICK)
+            .immediately()
+            .when(|host| host.is_server());
 
         app.discover(env!("CARGO_CRATE_NAME"));
     }

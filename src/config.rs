@@ -19,6 +19,18 @@ pub struct EdgeCacheConfig {
     /// Replaces the driver's tag header, such as `Edge-Cache-Tag` for Akamai.
     #[env("EDGE_CACHE_TAG_HEADER")]
     pub tag_header: Option<String>,
+    /// Purge everything when a new release starts serving, so no cached page points at the
+    /// previous release's assets.
+    #[env("EDGE_CACHE_PURGE_ON_RELEASE", default = true)]
+    pub purge_on_release: bool,
+    /// Names the release, such as a commit SHA, to purge on every deploy. Without it, the release
+    /// is a hash of the Vite build manifest, so deploys that don't change assets keep the cache.
+    #[env("EDGE_CACHE_RELEASE")]
+    pub release: Option<String>,
+    /// How long after a release's first purge to purge again, for pages the previous release's
+    /// instances cached while they drained. `0` skips the second purge.
+    #[env("EDGE_CACHE_RELEASE_SETTLE", seconds, default = 120)]
+    pub release_settle: ExactDuration,
 }
 
 #[derive(Debug, Clone, Section)]

@@ -11,6 +11,7 @@ pub mod drivers;
 mod middleware;
 mod provider;
 mod purge;
+mod release;
 mod routes;
 mod tags;
 pub mod testing;
@@ -21,6 +22,7 @@ pub use config::{
 pub use middleware::{EdgeCache, VISIT_MARKER, guard_shared_responses, strip_visit_marker};
 pub use provider::EdgeCacheServiceProvider;
 pub use purge::{PurgeEdgeCache, Purger, TagHeader, purge, purge_everything, purge_now};
+pub use release::{RELEASE_TICK, ReleaseState, current_release, purge_new_release};
 pub use routes::EdgeCacheRoutes;
 #[cfg(feature = "models")]
 pub use tags::purge_on_change;

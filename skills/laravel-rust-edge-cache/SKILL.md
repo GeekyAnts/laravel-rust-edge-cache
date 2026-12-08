@@ -123,11 +123,12 @@ EDGE_CACHE_DRIVER=log   # cloudflare, laravel-cloud, fastly, bunny, cloudfront, 
 
 Each driver needs its credentials (for example `CLOUDFLARE_ZONE_ID` and `CLOUDFLARE_API_TOKEN`), and booting fails when they're missing. Use `log` locally and in CI. The CDN side needs setup too, such as a Cloudflare Cache Rule that makes HTML eligible for cache, or a CloudFront `CacheTagConfig`: follow the README's section for the driver. For any other CDN (Akamai, for example), implement `edge_cache::Purger` and register it with `singleton_as` in `with_services`.
 
-After a deploy, purge everything, because cached pages point at the previous asset files:
+## Production and Deploys
 
-```sh
-laravel edge-cache:purge --all
-```
+- **Purges need a queue worker.** Content purges are queued jobs. Production must run `queue:work` (or Laravel Cloud's managed queues, `QUEUE_CONNECTION=cloud`), or pages stay stale until `EDGE_CACHE_TTL`.
+- **Releases purge themselves.** The web server of a new release purges everything as it starts and again after `EDGE_CACHE_RELEASE_SETTLE` (120s), once per release across instances. A release is `EDGE_CACHE_RELEASE` (set it to a commit SHA or image tag to purge on every deploy) or else a hash of the Vite build manifest. It needs a shared `CACHE_STORE` (`database` or `redis`) to purge once rather than once per instance.
+- **Don't add `edge-cache:purge --all` to deploy commands** such as Laravel Cloud's: they run before the new release is live, so old instances refill the cache. Only purge from a pipeline after the rollout finishes, with `EDGE_CACHE_PURGE_ON_RELEASE=false`.
+- **Check it** with `laravel edge-cache:status` (driver, release, whether both release purges ran) and `curl -sI` against the live site.
 
 ## Test It
 

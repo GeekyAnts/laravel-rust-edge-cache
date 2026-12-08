@@ -12,6 +12,8 @@ First release, for Laravel Rust 0.2.
 - `edge_cache::tag` and `edge_cache::tags` to tag the page a request renders, written in the header each CDN reads.
 - `CacheTags` and, with the `models` feature, `purge_on_change::<Model>()` to purge a model's pages when it changes.
 - Queued `purge`, immediate `purge_now`, and `purge_everything`, plus the `edge-cache:purge` command.
+- Purging on release: the web server of a new release purges everything as it starts and again after a settle window, once per release across instances. The release is `EDGE_CACHE_RELEASE` or a hash of the Vite build manifest.
+- The `edge-cache:status` command, which shows the driver, the running release, and whether it has been purged.
 - Drivers for Cloudflare, Laravel Cloud, Fastly, bunny.net, Varnish, CloudFront (with the `cloudfront` feature), `log`, and `null`, and the `Purger` trait for any other CDN.
 - A global guard that stops any public response that sets a cookie from being cached.
 - The `?_inertia=1` visit marker and the `js/inertia.ts` client helper, which keep Inertia visits working behind CDNs that ignore `Vary: X-Inertia`.

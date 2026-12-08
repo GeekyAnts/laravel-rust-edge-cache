@@ -5,8 +5,13 @@ use laravel::foundation::ApplicationBuilder;
 use laravel::prelude::*;
 
 pub fn configure() -> ApplicationBuilder {
+    configure_at(env!("CARGO_MANIFEST_DIR"))
+}
+
+/// An application whose `public/` and `storage/` live in `base`.
+pub fn configure_at(base: &str) -> ApplicationBuilder {
     Application::configure()
-        .for_testing(env!("CARGO_MANIFEST_DIR"))
+        .for_testing(base)
         .with_providers(|providers| {
             providers.add(EdgeCacheServiceProvider);
         })

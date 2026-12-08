@@ -66,6 +66,11 @@ impl FakePurger {
         );
     }
 
+    /// How many times everything was purged.
+    pub fn everything_purges(&self) -> usize {
+        *self.everything.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
     #[track_caller]
     pub fn assert_purged_everything(&self) {
         let everything = *self.everything.lock().unwrap_or_else(PoisonError::into_inner);
