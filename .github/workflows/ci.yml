@@ -38,6 +38,9 @@ jobs:
             - name: Test
               run: cargo test --features models
 
+            - name: Check the local CDN script
+              run: node --check examples/local-cdn/server.mjs
+
     package:
         name: Package
         runs-on: ubuntu-latest
@@ -57,3 +60,38 @@ jobs:
 
             - name: Package
               run: cargo publish --dry-run
+
+    examples:
+        name: Example (${{ matrix.example }})
+        runs-on: ubuntu-latest
+        strategy:
+            fail-fast: false
+            matrix:
+                example: [blog, crab-news]
+        defaults:
+            run:
+                working-directory: examples/${{ matrix.example }}
+        env:
+            # Override the example's shared local build-dir so rust-cache can keep it...
+            CARGO_BUILD_BUILD_DIR: '{workspace-root}/target'
+            DB_CONNECTION: sqlite
+            DATABASE_URL: sqlite://storage/app/database.sqlite?mode=rwc
+        steps:
+            - uses: actions/checkout@v7
+
+            - uses: dtolnay/rust-toolchain@stable
+              with:
+                  components: clippy
+
+            - uses: Swatinem/rust-cache@v2
+              with:
+                  workspaces: examples/${{ matrix.example }}
+
+            - name: Check the client helper matches the package's
+              run: diff ../../js/inertia.ts resources/js/lib/edge-cache.ts
+
+            - name: Lint
+              run: cargo clippy --all-targets -- -D warnings
+
+            - name: Test
+              run: cargo test

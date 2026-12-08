@@ -1,0 +1,138 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 700" width="1120" height="700" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" role="img" aria-labelledby="title desc">
+  <title id="title">How laravel-rust-edge-cache serves and purges pages</title>
+  <desc id="desc">A browser requests a page through a CDN. On a miss the Laravel Rust app renders it without a session and tags it, and the CDN keeps it. When an admin saves a post, a queued purge job runs the CDN driver, which purges the post's tags, so the next visit fetches a fresh page. A new release purges everything when its web server starts.</desc>
+
+  <style>
+    .lane { font-size: 12px; font-weight: 700; fill: #A8A29E; letter-spacing: 1.2px; }
+    .title { font-size: 15px; font-weight: 700; fill: #1C1917; }
+    .strong { font-size: 13px; font-weight: 600; fill: #292524; }
+    .sub { font-size: 12.5px; fill: #78716C; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; fill: #1C1917; }
+    .label { font-size: 12.5px; fill: #44403C; }
+    .badge { fill: #F0391C; }
+    .badge-text { font-size: 11px; font-weight: 700; fill: #FFFFFF; text-anchor: middle; }
+  </style>
+
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#57534E"/>
+    </marker>
+    <marker id="arrow-purge" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#EA580C"/>
+    </marker>
+    <marker id="arrow-private" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#94A3B8"/>
+    </marker>
+  </defs>
+
+  <rect x="0.5" y="0.5" width="1119" height="699" rx="18" fill="#FFFFFF" stroke="#E7E5E4"/>
+
+  <!-- Serving a page -->
+  <text class="lane" x="32" y="36">SERVING A PAGE</text>
+
+  <rect x="32" y="128" width="130" height="124" rx="12" fill="#FAFAF9" stroke="#D6D3D1" stroke-width="1.5"/>
+  <text class="title" x="48" y="156">Browser</text>
+  <text class="sub" x="48" y="178">Inertia + React</text>
+  <text class="sub" x="48" y="198">visits carry</text>
+  <text class="mono" x="48" y="218">?_inertia=1</text>
+
+  <rect x="290" y="92" width="280" height="210" rx="12" fill="#FFF7ED" stroke="#FDBA74" stroke-width="1.5"/>
+  <text class="title" x="306" y="120">CDN edge</text>
+  <text class="sub" x="306" y="140">Cloudflare · Laravel Cloud · Fastly ·</text>
+  <text class="sub" x="306" y="157">bunny.net · CloudFront · Varnish</text>
+  <rect x="306" y="172" width="248" height="114" rx="8" fill="#FFFFFF" stroke="#FED7AA"/>
+  <text class="sub" x="322" y="194">cached page</text>
+  <text class="sub" x="466" y="194">tags</text>
+  <text class="mono" x="322" y="218">/blog/hello</text>
+  <text class="mono" x="466" y="218">post-42</text>
+  <text class="mono" x="322" y="242">/</text>
+  <text class="mono" x="466" y="242">posts</text>
+  <text class="mono" x="322" y="266">/?page=2</text>
+  <text class="mono" x="466" y="266">posts</text>
+
+  <rect x="720" y="74" width="368" height="244" rx="12" fill="#F5F5F4" stroke="#D6D3D1" stroke-width="1.5"/>
+  <text class="title" x="736" y="102">Laravel Rust app</text>
+  <text class="sub" x="868" y="102">web server</text>
+  <rect x="736" y="118" width="336" height="112" rx="8" fill="#ECFDF5" stroke="#6EE7B7"/>
+  <text class="strong" x="752" y="142">Public pages: route.edge_cache(..)</text>
+  <text class="sub" x="752" y="162">no session, no cookies</text>
+  <text class="mono" x="752" y="186">edge_cache::tag(post.cache_tag())</text>
+  <text class="mono" x="752" y="210">s-maxage=86400 · Cache-Tag: post-42</text>
+  <rect x="736" y="240" width="336" height="62" rx="8" fill="#F8FAFC" stroke="#CBD5E1"/>
+  <text class="strong" x="752" y="264">Session pages: /login /admin /me</text>
+  <text class="sub" x="752" y="286">private, no-store: never cached</text>
+
+  <!-- 1. request -->
+  <path d="M162 152H286" stroke="#57534E" stroke-width="1.6" fill="none" marker-end="url(#arrow)"/>
+  <circle class="badge" cx="178" cy="139" r="9"/><text class="badge-text" x="178" y="143">1</text>
+  <text class="label" x="192" y="143">GET /blog/hello</text>
+
+  <!-- 2. miss -->
+  <path d="M570 124H716" stroke="#57534E" stroke-width="1.6" fill="none" marker-end="url(#arrow)"/>
+  <circle class="badge" cx="586" cy="111" r="9"/><text class="badge-text" x="586" y="115">2</text>
+  <text class="label" x="600" y="115">miss: ask the app</text>
+
+  <!-- 3. tagged response -->
+  <path d="M720 232H574" stroke="#57534E" stroke-width="1.6" fill="none" marker-end="url(#arrow)"/>
+  <circle class="badge" cx="586" cy="219" r="9"/><text class="badge-text" x="586" y="223">3</text>
+  <text class="label" x="600" y="223">page + its tags</text>
+
+  <!-- 4. hit -->
+  <path d="M290 232H166" stroke="#57534E" stroke-width="1.6" fill="none" marker-end="url(#arrow)"/>
+  <circle class="badge" cx="178" cy="219" r="9"/><text class="badge-text" x="178" y="223">4</text>
+  <text class="label" x="192" y="223">hit next visit</text>
+
+  <!-- 5. private routes skip the cache -->
+  <path d="M97 128V58H904V70" stroke="#94A3B8" stroke-width="1.6" stroke-dasharray="5 4" fill="none" marker-end="url(#arrow-private)"/>
+  <circle class="badge" cx="302" cy="47" r="9"/><text class="badge-text" x="302" y="51">5</text>
+  <text class="label" x="316" y="51">fetch('/me'), /login, /admin: private, straight to the app</text>
+
+  <line x1="32" y1="352" x2="1088" y2="352" stroke="#F0EFEE" stroke-width="1.5"/>
+
+  <!-- Purging when data changes -->
+  <text class="lane" x="32" y="386">PURGING WHEN DATA CHANGES</text>
+
+  <rect x="290" y="470" width="280" height="124" rx="12" fill="#FFF7ED" stroke="#FDBA74" stroke-width="1.5"/>
+  <text class="title" x="306" y="498">CDN purge API</text>
+  <text class="sub" x="306" y="518">one call per purge, by tag</text>
+  <text class="mono" x="306" y="546">post-42 → /blog/hello</text>
+  <text class="mono" x="306" y="570">posts   → /, /?page=2</text>
+
+  <rect x="720" y="410" width="164" height="90" rx="12" fill="#FAFAF9" stroke="#D6D3D1" stroke-width="1.5"/>
+  <circle class="badge" cx="740" cy="432" r="9"/><text class="badge-text" x="740" y="436">6</text>
+  <text class="title" x="756" y="437">Admin saves</text>
+  <text class="mono" x="736" y="464">update!(post {..})</text>
+  <text class="sub" x="736" y="486">after the commit</text>
+
+  <rect x="920" y="410" width="168" height="90" rx="12" fill="#FAFAF9" stroke="#D6D3D1" stroke-width="1.5"/>
+  <circle class="badge" cx="940" cy="432" r="9"/><text class="badge-text" x="940" y="436">7</text>
+  <text class="title" x="956" y="437">Purge job</text>
+  <text class="sub" x="936" y="464">queued, with retries</text>
+  <text class="mono" x="936" y="486">post-42 posts</text>
+
+  <rect x="920" y="548" width="168" height="96" rx="12" fill="#FAFAF9" stroke="#D6D3D1" stroke-width="1.5"/>
+  <circle class="badge" cx="940" cy="570" r="9"/><text class="badge-text" x="940" y="574">8</text>
+  <text class="title" x="956" y="575">Queue worker</text>
+  <text class="sub" x="936" y="600">runs your CDN driver</text>
+  <text class="sub" x="936" y="620">Cloudflare, Fastly, …</text>
+
+  <rect x="720" y="548" width="164" height="96" rx="12" fill="#FAFAF9" stroke="#D6D3D1" stroke-width="1.5"/>
+  <text class="title" x="736" y="575">New release</text>
+  <text class="sub" x="736" y="598">web server starts:</text>
+  <text class="sub" x="736" y="616">purge everything,</text>
+  <text class="sub" x="736" y="634">again after settle</text>
+
+  <path d="M884 455H916" stroke="#57534E" stroke-width="1.6" fill="none" marker-end="url(#arrow)"/>
+  <path d="M1004 500V544" stroke="#57534E" stroke-width="1.6" fill="none" marker-end="url(#arrow)"/>
+
+  <path d="M1004 644V670H430V598" stroke="#EA580C" stroke-width="1.8" fill="none" marker-end="url(#arrow-purge)"/>
+  <text class="label" x="600" y="663">purge tags post-42, posts</text>
+
+  <path d="M720 580H574" stroke="#EA580C" stroke-width="1.8" fill="none" marker-end="url(#arrow-purge)"/>
+  <text class="label" x="588" y="572">purge everything</text>
+
+  <path d="M430 470V306" stroke="#EA580C" stroke-width="1.8" fill="none" marker-end="url(#arrow-purge)"/>
+  <circle class="badge" cx="430" cy="410" r="9"/><text class="badge-text" x="430" y="414">9</text>
+  <text class="label" x="414" y="436" text-anchor="end">tagged pages dropped:</text>
+  <text class="label" x="414" y="454" text-anchor="end">the next visit gets a fresh page</text>
+</svg>

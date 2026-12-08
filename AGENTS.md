@@ -17,6 +17,8 @@ A Laravel for Rust package that lets a CDN cache public pages, tags them, and pu
 - `src/testing.rs`: `testing::fake` and `FakePurger`.
 - `js/inertia.ts`: the Inertia client helper that applications copy in. Its `VISIT_MARKER` must match `src/middleware.rs`.
 - `skills/laravel-rust-edge-cache/`: the agent skill applications copy into `.agents/skills/`.
+- `examples/`: runnable apps that depend on the package by path. `blog` (3,000 posts and an admin editor, selective purges), `crab-news` (SSR, SEO, login, per-visitor header), and `local-cdn` (a Node caching proxy that speaks the `varnish` driver's protocol). Each app keeps a copy of `js/inertia.ts` in `resources/js/lib/edge-cache.ts` and of the skill in `.agents/skills/`; CI fails when the helper copies drift.
+- `art/`: the logo and the README's architecture diagram, as hand-written SVG.
 - `tests/`: integration tests against a small application in `tests/common/mod.rs`. `tests/models.rs` needs the `models` feature and uses SQLite with `tests/migrations/`. `tests/release.rs` runs the release tick with `app.tick(..)` and `app.travel(..)`; `tests/fixtures/` holds a Vite build manifest.
 
 ## Commands
@@ -28,7 +30,11 @@ cargo fmt --check
 cargo build                                                   # default features, as crates.io builds it
 cargo check --features cloudfront                             # the AWS SDK driver
 cargo publish --dry-run                                       # packaging check before a release
+(cd examples/blog && cargo test)                              # each example's own tests
+(cd examples/crab-news && cargo test)
 ```
+
+When you change `js/inertia.ts` or the skill, copy them into both examples. When you change an API the examples use, update and test them in the same change.
 
 Laravel for Rust's `database` feature needs a driver that the application picks, so nothing outside the `models` feature may use `laravel::model` or `laravel::db`. `cargo build` with default features must keep passing.
 

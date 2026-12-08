@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 128" width="640" height="128" role="img" aria-labelledby="title">
+  <title id="title">laravel-rust-edge-cache</title>
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FF2D20"/>
+      <stop offset="1" stop-color="#F97316"/>
+    </linearGradient>
+  </defs>
+
+  <g transform="translate(8 8) scale(0.4375)">
+    <rect width="256" height="256" rx="56" fill="url(#tile)"/>
+    <path d="M60 72a96 96 0 0 1 136 0" fill="none" stroke="#FFFFFF" stroke-opacity="0.35" stroke-width="10" stroke-linecap="round"/>
+    <path d="M84 96a62 62 0 0 1 88 0" fill="none" stroke="#FFFFFF" stroke-opacity="0.55" stroke-width="10" stroke-linecap="round"/>
+    <path d="M84 118h60l36 34-36 34H84a10 10 0 0 1-10-10v-48a10 10 0 0 1 10-10z" fill="#FFFFFF"/>
+    <circle cx="148" cy="152" r="8" fill="url(#tile)"/>
+    <path d="M116 128l-20 28h16l-8 22 24-32h-16l10-18z" fill="#F0391C"/>
+  </g>
+
+  <g font-family="ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+    <text x="140" y="62" font-size="40" font-weight="700" fill="#FAFAF9" letter-spacing="-0.5">edge cache</text>
+    <text x="141" y="94" font-size="18" fill="#A8A29E">CDN caching for Laravel Rust</text>
+  </g>
+</svg>

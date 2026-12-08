@@ -19,6 +19,8 @@ First release, for Laravel Rust 0.2.
 - The `?_inertia=1` visit marker and the `js/inertia.ts` client helper, which keep Inertia visits working behind CDNs that ignore `Vary: X-Inertia`.
 - `edge_cache::testing::fake` for asserting purges in tests.
 - An agent skill for applications in `skills/laravel-rust-edge-cache`.
+- Examples: a blog with 3,000 posts and an admin editor that purges only what an edit changes, the Crab News Hacker News style app, and a local caching proxy for watching purges without a CDN.
+- A logo and an architecture diagram in the README.
 
 [Unreleased]: https://github.com/GeekyAnts/laravel-rust-edge-cache/compare/v0.1.0...HEAD
 [0.1.0]: https://github.com/GeekyAnts/laravel-rust-edge-cache/releases/tag/v0.1.0

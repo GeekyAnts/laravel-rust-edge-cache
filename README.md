@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/GeekyAnts/laravel-rust-edge-cache/main/art/logo-wordmark-dark.svg">
+    <img alt="laravel-rust-edge-cache" src="https://raw.githubusercontent.com/GeekyAnts/laravel-rust-edge-cache/main/art/logo-wordmark-light.svg" width="480">
+  </picture>
+</p>
+
 # laravel-rust-edge-cache
 
 CDN edge caching for [Laravel Rust](https://laravel.com/rust/docs): let a CDN keep your public pages, tag them by the data they show, and purge those tags when the data changes. It's the same idea as `cacheTag` and `revalidateTag` in Next.js, for any CDN in front of your app.
@@ -15,7 +22,11 @@ Built and maintained by [GeekyAnts](https://geekyants.com). Requires Laravel Rus
 | Akamai, anything else | your own `Purger` | `EDGE_CACHE_TAG_HEADER` | Your code |
 | Local development | `log` / `null` | `Cache-Tag` | Logged / ignored |
 
-## The pattern
+## How it works
+
+<p align="center">
+  <img alt="A browser asks the CDN for a page; on a miss the Laravel Rust app renders it without a session and tags it, and the CDN keeps it. Saving a post queues a purge job, and a worker purges the post's tags through the CDN's API, so the next visit gets a fresh page. A new release purges everything when its web server starts." src="https://raw.githubusercontent.com/GeekyAnts/laravel-rust-edge-cache/main/art/architecture.svg" width="100%">
+</p>
 
 1. **Public pages run without a session.** Routes in an `edge_cache` group skip the session, cookies, and CSRF middleware, and answer with `Cache-Control: public, max-age=0, s-maxage=…`. No response a CDN keeps can carry one visitor's data to another. Browsers always revalidate (`max-age=0`), because you can purge a CDN but not a browser.
 2. **Handlers tag what they render.** `edge_cache::tag("posts")` on the list, `edge_cache::tag(post.cache_tag())` on a post's page. The middleware writes the tags in the header your CDN reads.
@@ -23,6 +34,26 @@ Built and maintained by [GeekyAnts](https://geekyants.com). Requires Laravel Rus
 4. **New releases purge everything.** When the web server of a new release starts serving, it purges the CDN once, and again after a short settle window, so no cached page points at assets the deploy replaced. Nothing to wire into your deploy script.
 5. **Per-visitor bits load after the page.** The login button, a cart count, anything personal: fetch it from a normal (session) route once the cached page is in the browser.
 6. **Safety nets.** A global middleware downgrades any `public` response that sets a cookie to `private, no-store`. Booting fails if the chosen CDN driver is missing its credentials.
+
+## Examples
+
+| Example | What it shows |
+| --- | --- |
+| [`examples/blog`](examples/blog) | 3,000 posts and an admin editor. Editing a post's body purges only that post's page; changing its title also purges the index. Every other page stays cached. |
+| [`examples/crab-news`](examples/crab-news) | A Hacker News style app: SSR and SEO, username login, a per-visitor header loaded after hydration, and purges on every new story. |
+| [`examples/local-cdn`](examples/local-cdn) | A tiny caching proxy that plays the CDN on your machine, so you can watch `HIT`, `MISS`, and `PURGE` without a CDN account. It speaks the `varnish` driver's protocol. |
+
+Watch an edit purge a live cache in four commands:
+
+```shell
+node examples/local-cdn/server.mjs                     # terminal 1: the CDN, on :8080
+
+cd examples/blog                                       # terminal 2: the blog, on :8000
+laravel key:generate && npm install && laravel migrate --seed
+EDGE_CACHE_DRIVER=varnish VARNISH_URLS=http://127.0.0.1:8080 laravel dev
+```
+
+Browse the blog through the CDN at http://127.0.0.1:8080, then edit a post at http://127.0.0.1:8000/admin/posts (`admin` / `password`). The CDN's log shows `PURGE post-<id>  dropped 1 page`, the post's next request is a `MISS` with your edit, and every other page is still a `HIT`.
 
 ## Installing
 

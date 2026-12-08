@@ -10,7 +10,9 @@ documentation = "https://docs.rs/laravel-rust-edge-cache"
 readme = "README.md"
 keywords = ["laravel", "cdn", "cache", "cloudflare", "inertia"]
 categories = ["web-programming::http-server", "caching"]
-exclude = [".github/", "AGENTS.md", "CLAUDE.md", "rust-toolchain.toml"]
+exclude = [".github/", "art/", "examples/", "AGENTS.md", "CLAUDE.md", "rust-toolchain.toml"]
+# The apps in `examples/` are separate Cargo projects, not `cargo run --example` targets.
+autoexamples = false
 
 # Applications import it as `edge_cache`.
 [lib]

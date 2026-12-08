@@ -1,0 +1,21 @@
+@import 'tailwindcss';
+
+@source '../js';
+
+@source not '../../src';
+@source not '../../storage';
+@source not '../../target';
+
+@theme {
+    --font-sans: Verdana, Geneva, ui-sans-serif, system-ui, sans-serif;
+    --color-brand: #ff6600;
+    --color-paper: #f6f6ef;
+    --color-ink: #000000;
+    --color-muted: #828282;
+}
+
+@layer base {
+    body {
+        @apply bg-paper text-[13px] text-ink md:bg-white;
+    }
+}
