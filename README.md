@@ -7,9 +7,14 @@
 
 # laravel-rust-edge-cache
 
+[![crates.io](https://img.shields.io/crates/v/laravel-rust-edge-cache.svg)](https://crates.io/crates/laravel-rust-edge-cache)
+[![docs.rs](https://img.shields.io/docsrs/laravel-rust-edge-cache)](https://docs.rs/laravel-rust-edge-cache)
+[![CI](https://github.com/GeekyAnts/laravel-rust-edge-cache/actions/workflows/ci.yml/badge.svg)](https://github.com/GeekyAnts/laravel-rust-edge-cache/actions/workflows/ci.yml)
+[![MIT license](https://img.shields.io/crates/l/laravel-rust-edge-cache.svg)](LICENSE)
+
 CDN edge caching for [Laravel Rust](https://laravel.com/rust/docs): let a CDN keep your public pages, tag them by the data they show, and purge those tags when the data changes. It's the same idea as `cacheTag` and `revalidateTag` in Next.js, for any CDN in front of your app.
 
-Built and maintained by [GeekyAnts](https://geekyants.com). Requires Laravel Rust 0.2 and Rust 1.99 or later.
+Built and maintained by [GeekyAnts](https://geekyants.com). Requires Laravel Rust 0.3 and Rust 1.99 or later.
 
 | CDN | Driver | Tag header | Purge |
 | --- | --- | --- | --- |
@@ -57,12 +62,16 @@ Browse the blog through the CDN at http://127.0.0.1:8080, then edit a post at ht
 
 ## Installing
 
-Add the crate. Until it's on crates.io, install it from GitHub:
+Add the crate:
+
+```sh
+cargo add laravel-rust-edge-cache --features models
+```
 
 ```toml
 # Cargo.toml
 [dependencies]
-laravel-rust-edge-cache = { git = "https://github.com/GeekyAnts/laravel-rust-edge-cache", features = ["models"] }
+laravel-rust-edge-cache = { version = "0.1", features = ["models"] }
 ```
 
 Your code imports it as `edge_cache`. Features:
@@ -226,7 +235,7 @@ Bunny purges one tag per API call and rate-limits purges, so keep tag lists shor
 ### Amazon CloudFront
 
 ```toml
-laravel-rust-edge-cache = { git = "https://github.com/GeekyAnts/laravel-rust-edge-cache", features = ["models", "cloudfront"] }
+laravel-rust-edge-cache = { version = "0.1", features = ["models", "cloudfront"] }
 ```
 
 ```ini

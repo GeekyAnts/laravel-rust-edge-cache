@@ -10,7 +10,7 @@ publish = false
 name = "app"
 
 [dependencies]
-laravel-rust = { version = "0.2", features = ["database-sqlite", "redis", "sqs"] }
+laravel-rust = { version = "0.3", features = ["database-sqlite", "redis", "sqs"] }
 # In your own app: laravel-rust-edge-cache = { git = "https://github.com/GeekyAnts/laravel-rust-edge-cache" }
 laravel-rust-edge-cache = { path = "../.." }
 mimalloc = "0.1"

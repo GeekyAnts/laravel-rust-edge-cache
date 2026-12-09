@@ -1,7 +1,6 @@
 use edge_cache::{EdgeCache, EdgeCacheRoutes};
 use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::head::Head;
-use laravel::http::middleware::PreventRequestForgery;
 use laravel::prelude::*;
 use laravel::routing::resource;
 
@@ -36,7 +35,5 @@ pub fn routes(route: &mut Router) {
             route.post("/logout", sessions::destroy);
         });
 
-    route
-        .fallback(async || laravel::abort(404))
-        .without_middleware::<PreventRequestForgery>();
+    route.fallback(async || laravel::abort(404));
 }

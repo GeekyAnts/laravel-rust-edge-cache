@@ -4,9 +4,9 @@ All notable changes to this package are documented here. The format follows [Kee
 
 ## [Unreleased]
 
-## [0.1.0]
+## [0.1.0] - 2026-12-09
 
-First release, for Laravel Rust 0.2.
+First release, for Laravel Rust 0.3.
 
 - `EdgeCache` middleware and the `route.edge_cache(..)` group helper, which serve public pages without a session and with `Cache-Control: public, max-age=0, s-maxage=..`.
 - `edge_cache::tag` and `edge_cache::tags` to tag the page a request renders, written in the header each CDN reads.
